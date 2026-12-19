@@ -86,40 +86,30 @@ function sampleKeys() {
       headline: "WIN THE FIRST 3 MINUTES",
       goldFrom: "FIRST 3 MINUTES",
       note: "Set the defensive tone from tip-off. High hands, loud talk, zero easy layups.",
-      diagram: "tipoff",
-      labels: { a: "1", b: "2", c: "3", d: "4", e: "5" },
     },
     {
       category: "DEFENCE · SCOUT",
       headline: "NO MIDDLE ON #12",
       goldFrom: "ON #12",
       note: "Force her left toward the sideline help. Tag early if she splits the screen.",
-      diagram: "force-left",
-      labels: { a: "12", b: "D", c: "0" },
     },
     {
       category: "TRANSITION",
       headline: "PUSH PACE OFF MISSES",
       goldFrom: "OFF MISSES",
       note: "Outlet fast, eyes up the floor. Beat their bigs back before they set the zone.",
-      diagram: "transition",
-      labels: { a: "1", b: "3", c: "4" },
     },
     {
       category: "REBOUNDING",
       headline: "BOX OUT #24 EVERY SHOT",
       goldFrom: "EVERY SHOT",
       note: "Hit first, then pursue. No second-chance putbacks in the paint.",
-      diagram: "boxout",
-      labels: { a: "24", b: "4", c: "5", d: "3" },
     },
     {
       category: "MINDSET · Q4",
       headline: "NEXT-PLAY MENTALITY",
       goldFrom: "MENTALITY",
       note: "Flush turnovers in 2 seconds. Sprint back, communicate, back your teammate.",
-      diagram: "sprint-back",
-      labels: { a: "1", b: "2", c: "3" },
     },
   ];
 }
@@ -133,9 +123,62 @@ function sampleFixture() {
   };
 }
 
+function migrate() {
+  const cols = db.prepare("PRAGMA table_info(game_nights)").all().map((c) => c.name);
+  if (!cols.includes("public_slug")) {
+    db.exec("ALTER TABLE game_nights ADD COLUMN public_slug TEXT");
+  }
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_game_nights_slug ON game_nights(public_slug)");
+}
+
+function makeSlug() {
+  const alphabet = "abcdefghijkmnopqrstuvwxyz23456789";
+  const bytes = crypto.randomBytes(8);
+  let slug = "";
+  for (let i = 0; i < 8; i += 1) slug += alphabet[bytes[i] % alphabet.length];
+  return slug;
+}
+
+function ensureSlug(nightId, preferred) {
+  const row = db.prepare("SELECT public_slug FROM game_nights WHERE id = ?").get(nightId);
+  if (!row) return null;
+  if (row.public_slug) return row.public_slug;
+  const candidates = preferred ? [preferred] : [];
+  for (let i = 0; i < 8; i += 1) candidates.push(makeSlug());
+  for (const slug of candidates) {
+    try {
+      db.prepare("UPDATE game_nights SET public_slug = ? WHERE id = ? AND public_slug IS NULL").run(
+        slug,
+        nightId
+      );
+      const next = db.prepare("SELECT public_slug FROM game_nights WHERE id = ?").get(nightId);
+      if (next && next.public_slug) return next.public_slug;
+    } catch (_err) {
+      // slug collision, try another
+    }
+  }
+  throw new Error("Could not publish a player link.");
+}
+
+function stripStoredDiagrams() {
+  const rows = db.prepare("SELECT id, keys_json FROM game_nights").all();
+  const update = db.prepare("UPDATE game_nights SET keys_json = ? WHERE id = ?");
+  for (const row of rows) {
+    try {
+      update.run(JSON.stringify(textKeys(JSON.parse(row.keys_json))), row.id);
+    } catch (_err) {
+      // keep original keys if a night cannot be rewritten
+    }
+  }
+}
+
 function seed() {
   const existing = db.prepare("SELECT id FROM clubs WHERE id = ?").get("club_braves");
-  if (existing) return;
+  if (existing) {
+    ensureSlug("night_braves_rd8", "braves-rd8");
+    stripStoredDiagrams();
+    return;
+  }
 
   const created = nowIso();
   db.prepare(
@@ -166,8 +209,8 @@ function seed() {
   );
 
   db.prepare(
-    `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, public_slug, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     "night_braves_rd8",
     "club_braves",
@@ -175,12 +218,15 @@ function seed() {
     "Rd 8 vs Nunawading",
     JSON.stringify(sampleFixture()),
     JSON.stringify(sampleKeys()),
+    "braves-rd8",
     created,
     created
   );
 }
 
+migrate();
 seed();
+stripStoredDiagrams();
 
 function publicClub(club) {
   if (!club) return null;
@@ -204,12 +250,23 @@ function publicUser(user) {
   };
 }
 
+function textKeys(keys) {
+  return (Array.isArray(keys) ? keys : []).map((key, i) => ({
+    category: String(key.category || `KEY ${i + 1}`),
+    headline: String(key.headline || ""),
+    goldFrom: String(key.goldFrom || ""),
+    note: String(key.note || ""),
+  }));
+}
+
 function parseNight(row) {
   return {
     id: row.id,
     title: row.title,
     fixture: JSON.parse(row.fixture_json),
-    keys: JSON.parse(row.keys_json),
+    keys: textKeys(JSON.parse(row.keys_json)),
+    publicSlug: row.public_slug || null,
+    playerPath: row.public_slug ? `/g/${row.public_slug}` : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -279,8 +336,6 @@ function sanitizeKeys(keys) {
     headline: String(key.headline || "").slice(0, 80),
     goldFrom: String(key.goldFrom || "").slice(0, 80),
     note: String(key.note || "").slice(0, 220),
-    diagram: String(key.diagram || "none").slice(0, 32),
-    labels: key.labels && typeof key.labels === "object" ? key.labels : {},
   }));
 }
 
@@ -347,9 +402,9 @@ app.post("/api/auth/signup", (req, res) => {
   };
   const keys = sampleKeys().map((k) => ({ ...k }));
   db.prepare(
-    `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id("night"), clubId, userId, fixture.roundOpponent, JSON.stringify(fixture), JSON.stringify(keys), created, created);
+    `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, public_slug, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id("night"), clubId, userId, fixture.roundOpponent, JSON.stringify(fixture), JSON.stringify(keys), null, created, created);
 
   const sessionId = createSession(userId, remember);
   setSessionCookie(res, sessionId, remember);
@@ -519,8 +574,8 @@ app.post("/api/nights", requireAuth, (req, res) => {
     const created = nowIso();
     const nightId = id("night");
     db.prepare(
-      `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, public_slug, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       nightId,
       req.auth.club.id,
@@ -528,6 +583,7 @@ app.post("/api/nights", requireAuth, (req, res) => {
       title,
       JSON.stringify(fixture),
       JSON.stringify(keys),
+      null,
       created,
       created
     );
@@ -575,8 +631,8 @@ app.post("/api/nights/:id/duplicate", requireAuth, (req, res) => {
   const nightId = id("night");
   const title = `${row.title} copy`.slice(0, 80);
   db.prepare(
-    `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO game_nights (id, club_id, user_id, title, fixture_json, keys_json, public_slug, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     nightId,
     req.auth.club.id,
@@ -584,11 +640,48 @@ app.post("/api/nights/:id/duplicate", requireAuth, (req, res) => {
     title,
     row.fixture_json,
     row.keys_json,
+    null,
     created,
     created
   );
   const next = db.prepare("SELECT * FROM game_nights WHERE id = ?").get(nightId);
   res.json({ night: parseNight(next) });
+});
+
+app.post("/api/nights/:id/publish", requireAuth, (req, res) => {
+  const row = db
+    .prepare("SELECT * FROM game_nights WHERE id = ? AND club_id = ?")
+    .get(req.params.id, req.auth.club.id);
+  if (!row) return res.status(404).json({ error: "Game night not found." });
+  try {
+    if (req.body && (req.body.fixture || req.body.keys)) {
+      const fixture = sanitizeFixture(req.body.fixture || JSON.parse(row.fixture_json));
+      const keys = sanitizeKeys(req.body.keys || JSON.parse(row.keys_json));
+      const title = String(req.body.title || fixture.roundOpponent || row.title).slice(0, 80);
+      db.prepare(
+        "UPDATE game_nights SET title = ?, fixture_json = ?, keys_json = ?, updated_at = ? WHERE id = ?"
+      ).run(title, JSON.stringify(fixture), JSON.stringify(keys), nowIso(), row.id);
+    }
+    const slug = ensureSlug(row.id);
+    const next = db.prepare("SELECT * FROM game_nights WHERE id = ?").get(row.id);
+    res.json({ night: parseNight(next), playerPath: `/g/${slug}` });
+  } catch (err) {
+    res.status(400).json({ error: err.message || "Could not publish player link." });
+  }
+});
+
+app.get("/api/public/g/:slug", (req, res) => {
+  const slug = String(req.params.slug || "").trim().toLowerCase();
+  const row = db.prepare("SELECT * FROM game_nights WHERE public_slug = ?").get(slug);
+  if (!row) return res.status(404).json({ error: "This player link is not available." });
+  const club = db.prepare("SELECT * FROM clubs WHERE id = ?").get(row.club_id);
+  res.json({
+    slug,
+    title: row.title,
+    club: publicClub(club),
+    fixture: JSON.parse(row.fixture_json),
+    keys: textKeys(JSON.parse(row.keys_json)),
+  });
 });
 
 app.delete("/api/nights/:id", requireAuth, (req, res) => {
@@ -598,6 +691,10 @@ app.delete("/api/nights/:id", requireAuth, (req, res) => {
   if (!row) return res.status(404).json({ error: "Game night not found." });
   db.prepare("DELETE FROM game_nights WHERE id = ?").run(row.id);
   res.json({ ok: true });
+});
+
+app.get("/g/:slug", (_req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "player.html"));
 });
 
 app.get("/{*path}", (req, res, next) => {

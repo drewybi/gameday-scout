@@ -1,0 +1,223 @@
+:root {
+  --club: #003b9d;
+  --navy: #00235e;
+  --gold: #ffcc00;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Inter", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html:has(body.player-page),
+body.player-page {
+  margin: 0;
+  height: 100%;
+  background: #001433;
+  color: #fff;
+  font-family: var(--body);
+  overflow: hidden;
+}
+.player {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background:
+    radial-gradient(800px 360px at 90% -10%, rgba(5, 145, 255, 0.2), transparent 55%),
+    linear-gradient(180deg, var(--club), var(--navy) 48%, #001433);
+}
+.progress-wrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
+}
+.progress {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.progress button {
+  height: 5px;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 0;
+  cursor: pointer;
+}
+.progress button.on { background: var(--gold); }
+.progress-wrap b {
+  color: var(--gold);
+  font: 800 1.15rem var(--display);
+  letter-spacing: 0.08em;
+}
+.stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.28s ease;
+}
+.deck-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  padding: 10px 20px calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(-32deg, rgba(255,255,255,0.035) 0 14px, transparent 14px 32px),
+    linear-gradient(180deg, var(--club), var(--navy));
+}
+.deck-goldbar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: var(--gold);
+}
+.deck-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+}
+.deck-logo { width: 64px; height: 50px; object-fit: contain; }
+.deck-fallback {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: var(--gold); color: var(--navy);
+  display: grid; place-items: center;
+  font: 800 1.1rem var(--display);
+}
+.deck-head b {
+  display: block;
+  font: 800 1.45rem/0.9 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.deck-head small {
+  display: block;
+  color: var(--gold);
+  font: 700 0.98rem var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deck-fixture {
+  margin: 14px 0 0;
+  padding: 8px 0 10px;
+  border-top: 1px solid rgba(255,255,255,0.14);
+  border-bottom: 1px solid rgba(255,255,255,0.14);
+  color: #d7e6ff;
+  font: 700 0.95rem var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deck-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 18px 0 16px;
+}
+.deck-cat {
+  align-self: flex-start;
+  background: var(--gold);
+  color: var(--navy);
+  border-radius: 8px;
+  padding: 0.28em 0.7em;
+  font: 800 0.95rem var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deck-body h1 {
+  margin: 18px 0 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(3.4rem, 14.5vw, 6.2rem);
+  line-height: 0.84;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.deck-body h1 .white { display: block; color: #fff; }
+.deck-body h1 .gold { display: block; color: var(--gold); }
+.deck-note {
+  display: grid;
+  grid-template-columns: 7px 1fr;
+  gap: 14px;
+  margin-top: 26px;
+  max-width: 36em;
+}
+.deck-note i {
+  display: block;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--gold), var(--club));
+}
+.deck-note p {
+  margin: 0;
+  color: #eef4ff;
+  font-size: clamp(1.08rem, 3.8vw, 1.32rem);
+  line-height: 1.45;
+  font-weight: 500;
+}
+.deck-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid rgba(255,255,255,0.16);
+  padding-top: 10px;
+  font: 800 0.95rem var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.deck-foot strong { color: var(--gold); }
+.tap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28%;
+  border: 0;
+  background: transparent;
+  z-index: 3;
+}
+.tap.prev { left: 0; }
+.tap.next { right: 0; }
+.player-error {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font: 700 1.4rem var(--display);
+  text-transform: uppercase;
+}
+.coach-preview-phone .deck-slide { padding: 8px 16px 14px; }
+.coach-preview-phone .deck-logo { width: 52px; height: 40px; }
+.coach-preview-phone .deck-head b { font-size: 1.2rem; }
+.coach-preview-phone .deck-head small { font-size: 0.86rem; }
+.coach-preview-phone .deck-fixture { font-size: 0.82rem; margin-top: 10px; }
+.coach-preview-phone .deck-body { padding: 12px 0 10px; }
+.coach-preview-phone .deck-body h1 { font-size: 2.7rem; margin-top: 12px; }
+.coach-preview-phone .deck-note { margin-top: 16px; }
+.coach-preview-phone .deck-note p { font-size: 0.98rem; }
+.coach-preview-phone .deck-foot { font-size: 0.82rem; }
+
+@media (min-width: 900px) {
+  body.player-page .progress-wrap { padding: 22px 7vw 12px; }
+  body.player-page .progress button { height: 6px; }
+  body.player-page .progress-wrap b { font-size: 1.45rem; }
+  body.player-page .deck-slide { padding: 18px 8vw 28px; }
+  body.player-page .deck-logo { width: 92px; height: 72px; }
+  body.player-page .deck-head b { font-size: 2.1rem; }
+  body.player-page .deck-head small { font-size: 1.15rem; }
+  body.player-page .deck-fixture { font-size: 1.2rem; margin-top: 18px; }
+  body.player-page .deck-body { padding: 28px 0 24px; }
+  body.player-page .deck-cat { font-size: 1.15rem; }
+  body.player-page .deck-body h1 { font-size: clamp(5.6rem, 8.4vw, 8.6rem); margin-top: 22px; }
+  body.player-page .deck-note { margin-top: 34px; max-width: 42em; }
+  body.player-page .deck-note p { font-size: 1.45rem; }
+  body.player-page .deck-foot { font-size: 1.15rem; padding-top: 14px; }
+}

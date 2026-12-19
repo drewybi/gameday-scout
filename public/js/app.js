@@ -19,9 +19,9 @@
     defaults: null,
     step: 2,
     openKey: -1,
-    slideIndex: 0,
-    logoImg: null,
-    slides: [],
+    previewIndex: 0,
+    publicSlug: null,
+    playerPath: null,
     dirty: false,
   };
 
@@ -249,15 +249,15 @@
       state.nightId = data.current.id;
       state.fixture = data.current.fixture;
       state.keys = data.current.keys;
+      state.publicSlug = data.current.publicSlug || null;
+      state.playerPath = data.current.playerPath || null;
     } else {
       state.nightId = null;
       state.fixture = clone(data.defaults.fixture);
       state.keys = clone(data.defaults.keys);
+      state.publicSlug = null;
+      state.playerPath = null;
     }
-    if (state.club.isBraves && (!state.fixture.roundOpponent || state.fixture.roundOpponent.includes("Nunawading"))) {
-      // keep seeded Braves sample
-    }
-    state.logoImg = await GDSSlides.loadImage(state.club.logoUrl);
     state.step = 2;
     state.dirty = false;
     showApp();
@@ -279,23 +279,23 @@
         <div class="steps">
           <button class="step ${state.step === 1 ? "on" : ""}" data-step="1" type="button"><span class="n">1</span> Fixture</button>
           <button class="step ${state.step === 2 ? "on" : ""}" data-step="2" type="button"><span class="n">2</span> 5 Keys</button>
-          <button class="step ${state.step === 3 ? "on" : ""}" data-step="3" type="button"><span class="n">3</span> Slides</button>
+          <button class="step ${state.step === 3 ? "on" : ""}" data-step="3" type="button"><span class="n">3</span> Share</button>
         </div>
         <div class="step-line"></div>
         <main class="app-main">
-          <div class="app-layout">
+          <div class="app-layout ${state.step === 3 ? "share-mode" : ""}">
             <div>
               ${state.step === 1 ? fixtureStep() : ""}
               ${state.step === 2 ? keysStep() : ""}
-              ${state.step === 3 ? slidesStep() : ""}
+              ${state.step === 3 ? shareStep() : ""}
             </div>
             <aside class="desktop-preview">${state.step === 3 ? "" : previewAside()}</aside>
           </div>
         </main>
         <div class="cta-bar">
           ${state.step < 3
-            ? `<button type="button" id="primaryCta">${state.step === 1 ? "Continue to 5 Keys →" : "Generate 5 Slides for Stack Team App →"}</button>`
-            : `<button type="button" id="shareCta">Share to Stack Team App →</button>`}
+            ? `<button type="button" id="primaryCta">${state.step === 1 ? "Continue to 5 Keys →" : "Publish & Copy Player Link →"}</button>`
+            : `<button type="button" id="copyCta">Copy Player Link</button>`}
         </div>
       </div>
       ${menuDrawer()}
@@ -303,8 +303,7 @@
       ${settingsModal()}
     `;
     bindApp();
-    if (state.step === 3) paintSlides();
-    else paintAside();
+    paintAside();
     window.scrollTo(0, 0);
   }
 
@@ -357,7 +356,6 @@
 
   function keyCard(key, i) {
     const open = state.openKey === i;
-    const diagram = GDSDiagrams.DIAGRAMS.find((d) => d.id === key.diagram) || GDSDiagrams.DIAGRAMS[6];
     return `
       <article class="key-card ${open ? "open" : ""}" data-key="${i}">
         <div class="key-top" data-open="${i}">
@@ -392,48 +390,35 @@
             <label>Coaching note</label>
             <textarea data-field="note">${escapeHtml(key.note)}</textarea>
           </div>
-          <div>
-            <label>Court diagram</label>
-            <div class="diagram-picks">
-              ${GDSDiagrams.DIAGRAMS.map((d) => `
-                <button type="button" class="${d.id === key.diagram ? "on" : ""}" data-diagram="${d.id}">
-                  <img alt="" src="${GDSDiagrams.courtSvg(d.id, key.labels, { primary: state.club.primaryColor, accent: state.club.accentColor })}" style="width:100%;height:72px;object-fit:cover;border-radius:8px" />
-                  <span>${d.name}</span>
-                </button>
-              `).join("")}
-            </div>
-          </div>
-          ${diagram.labels.length ? `
-            <div class="label-row">
-              ${diagram.labels.map((labKey, idx) => `
-                <div>
-                  <label>Label ${idx + 1}</label>
-                  <input data-label="${labKey}" value="${escapeHtml((key.labels && key.labels[labKey]) || "")}" />
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
         </div>
       </article>
     `;
   }
 
-  function slidesStep() {
+  function playerUrl() {
+    if (!state.playerPath) return "";
+    return `${location.origin}${state.playerPath}`;
+  }
+
+  function shareStep() {
+    const url = playerUrl();
     return `
-      <div class="slides-toolbar">
-        <button class="gold-btn" id="shareBtn" type="button">Share to Stack Team App</button>
-        <button class="ghost-btn" id="zipBtn" type="button">Download All 5 (.zip)</button>
-        <button class="ghost-btn" id="pngBtn" type="button">Download Slide PNG</button>
-        <button class="ghost-btn" id="backKeys" type="button">Edit Keys</button>
-      </div>
-      <div class="strip" id="slideStrip"></div>
-      <div class="carousel">
-        <canvas id="slideHero" width="1080" height="1350"></canvas>
-        <div class="carousel-nav">
-          <button type="button" id="prevSlide">‹</button>
-          <b id="slideLabel">01 / 05</b>
-          <button type="button" id="nextSlide">›</button>
+      <div class="share-layout">
+        <div class="share-panel">
+          <p class="share-kicker">Publish & Copy Player Link</p>
+          <h2>Send tonight’s 5 keys</h2>
+          <p>Players open one link and swipe through the club-branded deck. No login required.</p>
+          <label>Player link</label>
+          <input id="playerLink" readonly value="${escapeHtml(url || "Publish to create a link")}" />
+          <div class="share-actions">
+            <button class="gold-btn" id="copyLink" type="button">Copy Player Link</button>
+            <button class="ghost-btn" id="previewPlayer" type="button">Preview Player View</button>
+            <button class="ghost-btn" id="shareLink" type="button">Share Link</button>
+            <button class="ghost-btn" id="backKeys" type="button">Edit Keys</button>
+          </div>
+          <p class="share-status" id="copyStatus"></p>
         </div>
+        <div class="coach-preview-phone" id="coachPreview"></div>
       </div>
     `;
   }
@@ -441,10 +426,8 @@
   function previewAside() {
     return `
       <div class="panel" style="padding:12px">
-        <div class="keys-head" style="margin-top:0"><h2>Live 4:5 Preview</h2></div>
-        <div class="carousel">
-          <canvas id="asideHero" width="1080" height="1350"></canvas>
-        </div>
+        <div class="keys-head" style="margin-top:0"><h2>Live Player Preview</h2></div>
+        <div class="coach-preview-phone" id="asidePreview"></div>
       </div>
     `;
   }
@@ -515,8 +498,17 @@
 
   function bindApp() {
     appView.querySelectorAll("[data-step]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.step = Number(btn.dataset.step);
+      btn.addEventListener("click", async () => {
+        const next = Number(btn.dataset.step);
+        if (next === 3) {
+          try {
+            await publishNight();
+          } catch (err) {
+            toast(err.message);
+            return;
+          }
+        }
+        state.step = next;
         renderApp();
       });
     });
@@ -563,23 +555,25 @@
 
     if ($("primaryCta")) {
       $("primaryCta").addEventListener("click", async () => {
-        if (state.step === 2) await saveNight();
-        state.step = state.step === 1 ? 2 : 3;
-        renderApp();
+        if (state.step === 1) {
+          state.step = 2;
+          renderApp();
+          return;
+        }
+        await publishAndCopy();
       });
     }
-    if ($("shareCta")) $("shareCta").addEventListener("click", shareSlides);
+    if ($("copyCta")) $("copyCta").addEventListener("click", () => copyPlayerLink());
+    if ($("copyLink")) $("copyLink").addEventListener("click", () => copyPlayerLink());
+    if ($("previewPlayer")) $("previewPlayer").addEventListener("click", previewPlayer);
+    if ($("shareLink")) $("shareLink").addEventListener("click", sharePlayerLink);
     if ($("voiceBtn")) $("voiceBtn").addEventListener("click", dictateKeys);
-    if ($("shareBtn")) $("shareBtn").addEventListener("click", shareSlides);
-    if ($("zipBtn")) $("zipBtn").addEventListener("click", downloadZip);
-    if ($("pngBtn")) $("pngBtn").addEventListener("click", downloadCurrentPng);
     if ($("backKeys")) $("backKeys").addEventListener("click", () => { state.step = 2; renderApp(); });
-    if ($("prevSlide")) $("prevSlide").addEventListener("click", () => moveSlide(-1));
-    if ($("nextSlide")) $("nextSlide").addEventListener("click", () => moveSlide(1));
 
     appView.querySelectorAll("[data-open]").forEach((el) => {
       el.addEventListener("click", () => {
         state.openKey = Number(el.dataset.open);
+        state.previewIndex = state.openKey;
         renderApp();
       });
     });
@@ -601,23 +595,8 @@
           if (input.dataset.field === "category") {
             state.keys[i].category = input.value;
             state.dirty = true;
+            paintAside();
           }
-        });
-      });
-      card.querySelectorAll("[data-diagram]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          state.keys[i].diagram = btn.dataset.diagram;
-          state.dirty = true;
-          renderApp();
-        });
-      });
-      card.querySelectorAll("[data-label]").forEach((input) => {
-        input.addEventListener("input", () => {
-          state.keys[i].labels = state.keys[i].labels || {};
-          state.keys[i].labels[input.dataset.label] = input.value;
-          state.dirty = true;
-          paintAside();
         });
       });
     });
@@ -630,116 +609,149 @@
     });
   }
 
-  async function paintAside() {
-    const canvas = $("asideHero");
-    if (!canvas || !state.keys) return;
-    await GDSSlides.ensureFonts();
-    const idx = state.openKey >= 0 ? state.openKey : 0;
-    GDSSlides.drawSlide(canvas, {
+  function paintAside() {
+    if (!state.keys || !state.club) return;
+    const idx = state.openKey >= 0 ? state.openKey : state.previewIndex || 0;
+    const html = GDSSlides.slideHtml({
       club: state.club,
       fixture: state.fixture,
       key: state.keys[idx] || state.keys[0],
       index: idx,
-      logoImg: state.logoImg,
+    });
+    ["asidePreview", "coachPreview"].forEach((id) => {
+      const el = $(id);
+      if (el) el.innerHTML = html;
     });
   }
 
-  async function paintSlides() {
-    await GDSSlides.ensureFonts();
-    state.slides = [];
-    const strip = $("slideStrip");
-    if (strip) strip.innerHTML = "";
-    for (let i = 0; i < 5; i += 1) {
-      const canvas = document.createElement("canvas");
-      GDSSlides.drawSlide(canvas, {
-        club: state.club,
+  function applyNight(night) {
+    state.nightId = night.id;
+    state.fixture = night.fixture;
+    state.keys = night.keys;
+    state.publicSlug = night.publicSlug || null;
+    state.playerPath = night.playerPath || null;
+  }
+
+  async function ensureSavedNight() {
+    const payload = {
+      title: state.fixture.roundOpponent || "Game night",
+      fixture: state.fixture,
+      keys: state.keys,
+    };
+    const data = state.nightId
+      ? await api(`/api/nights/${state.nightId}`, { method: "PUT", body: JSON.stringify(payload) })
+      : await api("/api/nights", { method: "POST", body: JSON.stringify(payload) });
+    applyNight(data.night);
+    return data.night;
+  }
+
+  async function publishNight() {
+    await ensureSavedNight();
+    const data = await api(`/api/nights/${state.nightId}/publish`, {
+      method: "POST",
+      body: JSON.stringify({
+        title: state.fixture.roundOpponent || "Game night",
         fixture: state.fixture,
-        key: state.keys[i],
-        index: i,
-        logoImg: state.logoImg,
-      });
-      const blob = await GDSSlides.canvasToPngBlob(canvas);
-      state.slides.push({ canvas, blob, index: i });
-      if (strip) {
-        canvas.addEventListener("click", () => {
-          state.slideIndex = i;
-          showHero();
-        });
-        strip.appendChild(canvas);
-      }
-    }
-    showHero();
+        keys: state.keys,
+      }),
+    });
+    applyNight(data.night);
+    const ws = await api("/api/workspace");
+    state.nights = ws.nights;
+    state.dirty = false;
+    return data.night;
   }
 
-  function showHero() {
-    const hero = $("slideHero");
-    const slide = state.slides[state.slideIndex];
-    if (!hero || !slide) return;
-    const ctx = hero.getContext("2d");
-    hero.width = 1080;
-    hero.height = 1350;
-    ctx.drawImage(slide.canvas, 0, 0);
-    if ($("slideLabel")) $("slideLabel").textContent = `${String(state.slideIndex + 1).padStart(2, "0")} / 05`;
-  }
-
-  function moveSlide(dir) {
-    state.slideIndex = (state.slideIndex + dir + 5) % 5;
-    showHero();
-  }
-
-  async function ensureExportSlides() {
-    if (state.slides.length === 5) return state.slides;
-    await paintSlides();
-    return state.slides;
-  }
-
-  function fileName(i) {
-    const club = (state.club.name || "club").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    return `${club}-gameday-key-0${i + 1}.png`;
-  }
-
-  async function downloadZip() {
-    const slides = await ensureExportSlides();
-    const zip = new JSZip();
-    slides.forEach((s) => zip.file(fileName(s.index), s.blob));
-    const blob = await zip.generateAsync({ type: "blob" });
-    triggerDownload(blob, `${(state.club.name || "club").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-gameday-slides.zip`);
-    toast("Downloaded all 5 slides as a ZIP.");
-  }
-
-  async function downloadCurrentPng() {
-    const slides = await ensureExportSlides();
-    const slide = slides[state.slideIndex] || slides[0];
-    triggerDownload(slide.blob, fileName(slide.index));
-    toast(`Downloaded slide ${slide.index + 1} PNG.`);
-  }
-
-  function triggerDownload(blob, name) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  }
-
-  async function shareSlides() {
-    const slides = await ensureExportSlides();
-    const files = slides.map((s) => new File([s.blob], fileName(s.index), { type: "image/png" }));
-    if (navigator.canShare && navigator.canShare({ files })) {
-      try {
-        await navigator.share({
-          files,
-          title: `${state.club.name} GameDay Scout`,
-          text: "Tonight’s 5 keys for Stack Team App",
-        });
-        toast("Shared 5 slides.");
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
         return;
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
       }
+    } catch (_err) {
+      // Fall through to a selectable field copy when clipboard permission is blocked.
     }
-    await downloadZip();
-    toast("File sharing isn’t available here, so the ZIP downloaded instead.");
+    const input = $("playerLink");
+    if (input) {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, input.value.length);
+      if (document.execCommand("copy")) return;
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    if (!ok) throw new Error("Could not copy the player link.");
+  }
+
+  function markCopied() {
+    ["copyLink", "copyCta"].forEach((id) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.dataset.label = btn.dataset.label || btn.textContent;
+      btn.textContent = "Copied!";
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => {
+        btn.textContent = btn.dataset.label;
+      }, 1800);
+    });
+    if ($("copyStatus")) $("copyStatus").textContent = "Copied!";
+    toast("Player link copied.");
+  }
+
+  async function copyPlayerLink() {
+    try {
+      if (!state.playerPath) await publishNight();
+      const url = playerUrl();
+      if ($("playerLink")) $("playerLink").value = url;
+      await copyText(url);
+      markCopied();
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  async function publishAndCopy() {
+    try {
+      await publishNight();
+      state.step = 3;
+      renderApp();
+      await copyPlayerLink();
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  function previewPlayer() {
+    if (!state.playerPath) {
+      toast("Publish the player link first.");
+      return;
+    }
+    window.open(state.playerPath, "_blank", "noopener");
+  }
+
+  async function sharePlayerLink() {
+    try {
+      if (!state.playerPath) await publishNight();
+      const url = playerUrl();
+      const title = `${state.club.name} · ${state.fixture.roundOpponent || "GameDay Scout"}`;
+      if (navigator.share) {
+        await navigator.share({ url, title });
+        toast("Player link ready to share.");
+        return;
+      }
+      await copyText(url);
+      markCopied();
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      toast(err.message || "Could not share the player link.");
+    }
   }
 
   function clearGame() {
@@ -754,10 +766,10 @@
       headline: "",
       goldFrom: "",
       note: "",
-      diagram: "open-court",
-      labels: {},
     }));
     state.nightId = null;
+    state.publicSlug = null;
+    state.playerPath = null;
     state.dirty = true;
     renderApp();
     toast("Cleared for a new game.");
@@ -773,7 +785,7 @@
       const data = state.nightId
         ? await api(`/api/nights/${state.nightId}`, { method: "PUT", body: JSON.stringify(payload) })
         : await api("/api/nights", { method: "POST", body: JSON.stringify(payload) });
-      state.nightId = data.night.id;
+      applyNight(data.night);
       const ws = await api("/api/workspace");
       state.nights = ws.nights;
       state.dirty = false;
@@ -785,9 +797,7 @@
 
   async function openNight(id) {
     const data = await api(`/api/nights/${id}`);
-    state.nightId = data.night.id;
-    state.fixture = data.night.fixture;
-    state.keys = data.night.keys;
+    applyNight(data.night);
     $("nightsDrawer").classList.remove("open");
     renderApp();
     toast("Opened saved game night.");
@@ -797,9 +807,7 @@
     const data = await api(`/api/nights/${id}/duplicate`, { method: "POST", body: "{}" });
     const ws = await api("/api/workspace");
     state.nights = ws.nights;
-    state.nightId = data.night.id;
-    state.fixture = data.night.fixture;
-    state.keys = data.night.keys;
+    applyNight(data.night);
     renderApp();
     toast("Duplicated last game night.");
   }
@@ -835,7 +843,6 @@
         body: JSON.stringify({ dataUrl }),
       });
       state.club = data.club;
-      state.logoImg = await GDSSlides.loadImage(state.club.logoUrl);
       renderApp();
       toast("Club logo updated.");
     } catch (err) {
@@ -846,7 +853,6 @@
   async function resetLogo() {
     const data = await api("/api/workspace/logo/reset", { method: "POST", body: "{}" });
     state.club = data.club;
-    state.logoImg = await GDSSlides.loadImage(state.club.logoUrl);
     renderApp();
     toast("Default logo restored.");
   }
