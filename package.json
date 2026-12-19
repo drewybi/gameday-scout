@@ -1,7 +1,7 @@
 {
   "name": "gameday-scout",
   "version": "1.0.0",
-  "description": "GameDay Scout — basketball coaches turn 5 game-day keys into a club-branded swipeable player link.",
+  "description": "GameDay Scout — basketball coaches save weekly scouts and publish a club-branded swipeable player link.",
   "main": "server.js",
   "scripts": {
     "build": "node --check server.js && node --check public/js/app.js && node --check public/js/slides.js && node --check public/js/player.js",

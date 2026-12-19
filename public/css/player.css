@@ -14,6 +14,8 @@ body.player-page {
   color: #fff;
   font-family: var(--body);
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .player {
   height: 100dvh;
@@ -32,7 +34,7 @@ body.player-page {
 }
 .progress {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--slides, 1), 1fr);
   gap: 6px;
 }
 .progress button {
@@ -174,6 +176,65 @@ body.player-page {
   text-transform: uppercase;
 }
 .deck-foot strong { color: var(--gold); }
+.checkin-body { justify-content: flex-start; overflow: hidden; padding-top: 10px; }
+.checkin-body h1 { font-size: clamp(2rem, 8.4vw, 3.4rem); margin-top: 8px; }
+.checkin-count {
+  margin: 8px 0 8px;
+  color: var(--gold);
+  font: 800 1.15rem var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.checkin-list {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 8px;
+  min-height: 0;
+  overflow: auto;
+  flex: 1 1 auto;
+  -webkit-overflow-scrolling: touch;
+}
+.checkin-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(0, 20, 55, 0.38);
+  color: #fff;
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.checkin-row.on {
+  border-color: var(--gold);
+  background: rgba(255, 204, 0, 0.12);
+}
+.checkin-box {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid var(--gold);
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background: transparent;
+  font-weight: 800;
+}
+.checkin-row.on .checkin-box { background: var(--gold); }
+.checkin-row b {
+  font: 800 1.15rem var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.checkin-row em { font-style: normal; font-size: 1.2rem; opacity: 0.28; }
+.checkin-row.on em { opacity: 1; }
+.checkin-empty { color: #d7e6ff; }
+.coach-preview-phone .checkin-body h1 { font-size: 2rem; }
+.coach-preview-phone .checkin-row { padding: 7px 8px; }
+.coach-preview-phone .checkin-row b { font-size: 0.95rem; }
 .tap {
   position: absolute;
   top: 0;
@@ -220,4 +281,12 @@ body.player-page {
   body.player-page .deck-note { margin-top: 34px; max-width: 42em; }
   body.player-page .deck-note p { font-size: 1.45rem; }
   body.player-page .deck-foot { font-size: 1.15rem; padding-top: 14px; }
+  body.player-page .checkin-body h1 { font-size: 3.2rem; }
+  body.player-page .checkin-count { font-size: 1.4rem; }
+  body.player-page .checkin-row { padding: 8px 12px; }
+  body.player-page .checkin-row b { font-size: 1.25rem; }
+  body.player-page .checkin-list {
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+  }
 }

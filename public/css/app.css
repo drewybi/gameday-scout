@@ -476,6 +476,93 @@ body.app-page {
   cursor: pointer;
 }
 
+.save-pill {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+  color: #d7e3ff;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+}
+.save-pill.saved { color: var(--gold); border-color: rgba(255, 204, 0, 0.45); }
+.save-pill.saving, .save-pill.dirty { color: #fff; }
+
+.library-shell { padding-bottom: 2rem; }
+.library-main { padding-top: 16px; }
+.library-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.library-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 2.2rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.library-create { width: auto; min-width: 200px; padding: 0 18px; white-space: nowrap; }
+.library-tools { margin-bottom: 12px; }
+.library-list { display: grid; gap: 10px; }
+.library-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.library-card span { display: block; }
+.tiny-btn.danger { border-color: rgba(255, 120, 120, 0.55); color: #ffd0d0; }
+.empty-note { color: var(--muted); }
+
+.slide-tools {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.add-slide { margin: 12px 0; }
+.roster-panel { padding: 14px; margin-top: 8px; }
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+  font-weight: 700;
+}
+.roster-row, .receipt-row {
+  display: grid;
+  grid-template-columns: 1fr 64px auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.receipt-row {
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 20, 55, 0.35);
+}
+.receipt-row.on { border-color: rgba(255, 204, 0, 0.55); }
+.receipt-row em { color: var(--gold); font-style: normal; font-size: 0.82rem; }
+.game-roster input, .roster-row input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 20, 55, 0.55);
+  color: #fff;
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+}
+.checkin-coach { margin-top: 14px; padding-bottom: 12px; scroll-margin-bottom: 110px; }
+.receipt-list { padding-bottom: 8px; }
+
 .hidden { display: none !important; }
 [hidden] { display: none !important; }
 
