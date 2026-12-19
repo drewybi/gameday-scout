@@ -1,0 +1,30 @@
+{
+  "name": "gameday-scout",
+  "version": "1.0.0",
+  "description": "GameDay Scout — basketball coaches turn 5 game-day keys into club-branded 4:5 Stack Team App slides.",
+  "main": "server.js",
+  "scripts": {
+    "build": "node --check server.js && node --check public/js/app.js && node --check public/js/slides.js && node --check public/js/diagrams.js",
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "basketball",
+    "coaching",
+    "gameday",
+    "slides"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.2.8",
+    "@fontsource/inter": "^5.2.8",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.2.1",
+    "jszip": "^3.10.1"
+  }
+}
